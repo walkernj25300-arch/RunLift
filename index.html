@@ -1,8 +1,12 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14251f"><link rel="manifest" href="manifest.json"><title>RunLift</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101915;color:#edf4ef;font:16px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:18px 16px 100px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:28px;margin:0}h2{font-size:21px}h3{font-size:17px;margin:0 0 10px}p{line-height:1.5}.muted,small{color:#a9bdb0}section,.panel{background:#1b2922;border:1px solid #35473c;border-radius:16px;padding:16px;margin:12px 0}button,input,select,textarea{font:inherit;border-radius:9px;border:1px solid #52685a;padding:11px;background:#111d17;color:#fff;min-width:0}button{cursor:pointer;font-weight:650}button.primary{background:#a5e8b7;color:#14251f;border:0}button.danger{color:#ffb5ac}label{display:block;font-size:13px;color:#b9cbbf;margin:9px 0}label input,label select,label textarea{display:block;width:100%;margin-top:5px}textarea{min-height:76px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.line>*{flex:1}.line button{flex:0 0 auto}.set{display:grid;grid-template-columns:24px 1fr 1fr 1fr 42px;gap:5px;align-items:center;margin:7px 0}.set input{width:100%;padding:9px 5px}.set button{padding:9px}.set input[type=checkbox]{width:22px;height:22px;accent-color:#a5e8b7}.nav{position:fixed;bottom:0;left:0;right:0;background:#14251f;border-top:1px solid #35473c;display:flex;justify-content:center;padding:8px 5px max(8px,env(safe-area-inset-bottom));gap:5px}.nav button{flex:1;padding-inline:5px;max-width:180px;border:0;background:transparent;color:#a9bdb0}.nav button.active{color:#a5e8b7;background:#283d30}.wide{width:100%}.tag{color:#a5e8b7;font-size:12px;text-transform:uppercase;letter-spacing:1px}.completion{display:block;margin:0 0 8px;color:#a5e8b7}.notice{color:#ffd58b}#status{min-height:22px;font-size:13px;color:#a5e8b7}button:focus-visible,input:focus-visible{outline:2px solid #a5e8b7}a{color:#a5e8b7}
-</style></head><body><main><header><div><div class="tag">Training companion</div><h1>RunLift</h1></div><small>LOCAL • V1</small></header><div id="status" role="status"></div><div id="app"></div></main><nav class="nav" aria-label="Main navigation"><button data-tab="today">Today</button><button data-tab="plan">Plan</button><button data-tab="log">Log</button><button data-tab="history">History</button><button data-tab="data">Data</button></nav><script>
+*{box-sizing:border-box}body{margin:0;background:#101915;color:#edf4ef;font:16px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:18px 16px 100px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:28px;margin:0}h2{font-size:21px}h3{font-size:17px;margin:0 0 10px}p{line-height:1.5}.muted,small{color:#a9bdb0}section,.panel{background:#1b2922;border:1px solid #35473c;border-radius:16px;padding:16px;margin:12px 0}button,input,select,textarea{font:inherit;border-radius:9px;border:1px solid #52685a;padding:11px;background:#111d17;color:#fff;min-width:0}button{cursor:pointer;font-weight:650}button.primary{background:#a5e8b7;color:#14251f;border:0}button.danger{color:#ffb5ac}label{display:block;font-size:13px;color:#b9cbbf;margin:9px 0}label input,label select,label textarea{display:block;width:100%;margin-top:5px}textarea{min-height:76px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.line>*{flex:1}.line button{flex:0 0 auto}.set{display:grid;grid-template-columns:24px 1fr 1fr 1fr 42px;gap:5px;align-items:center;margin:7px 0}.set input{width:100%;padding:9px 5px}.set button{padding:9px}.set input[type=checkbox]{width:22px;height:22px;accent-color:#a5e8b7}.nav{position:fixed;bottom:0;left:0;right:0;background:#14251f;border-top:1px solid #35473c;display:flex;justify-content:center;padding:8px 5px max(8px,env(safe-area-inset-bottom));gap:5px}.nav button{flex:1;padding-inline:5px;max-width:180px;border:0;background:transparent;color:#a9bdb0}.nav button{font-size:clamp(11px,3.4vw,16px)}.nav button.active{color:#a5e8b7;background:#283d30}.wide{width:100%}.tag{color:#a5e8b7;font-size:12px;text-transform:uppercase;letter-spacing:1px}.completion{display:block;margin:0 0 8px;color:#a5e8b7}.notice{color:#ffd58b}#status{min-height:22px;font-size:13px;color:#a5e8b7}button:focus-visible,input:focus-visible{outline:2px solid #a5e8b7}a{color:#a5e8b7}
+</style></head><body><main><header><div><div class="tag">Training companion</div><h1>RunLift</h1></div><small>LOCAL • V1</small></header><div id="status" role="status"></div><div id="app"></div></main><nav class="nav" aria-label="Main navigation"><button data-tab="today">Today</button><button data-tab="plan">Plan</button><button data-tab="log">Log</button><button data-tab="history">History</button><button data-tab="nutrition">Nutrition</button><button data-tab="data">Data</button></nav><script>
 'use strict';
-const KEY='runlift.v1'; const $=s=>document.querySelector(s); const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2); const date=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const monday=()=>{let d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const types=['Run','Strength','BJJ','Mobility','Rest'];const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];const ex=(name,sets,reps)=>({name,sets,reps});const starter=()=>[{day:'Monday',type:'Strength',title:'Strength A',target:'Controlled effort; leave 2–3 reps in reserve.',exercises:[ex('Conventional deadlift',3,5),ex('Goblet squat',3,8),ex('Incline dumbbell press',3,8),ex('Dumbbell row',3,10),ex('Calf raise',3,12)]},{day:'Tuesday',type:'Run',title:'Easy run',target:'30–35 min conversational',exercises:[]},{day:'Wednesday',type:'Mobility',title:'Shoulder and hip mobility',target:'10 min gentle pain-free movement',exercises:[]},{day:'Thursday',type:'Run',title:'Easy run',target:'30–35 min conversational',exercises:[]},{day:'Friday',type:'Strength',title:'Strength B',target:'Controlled effort; avoid painful movements.',exercises:[ex('Leg press',3,8),ex('Romanian deadlift',3,8),ex('Neutral-grip dumbbell press',3,8),ex('Lat pulldown',3,10),ex('Lateral raise',2,12)]},{day:'Saturday',type:'BJJ',title:'Optional BJJ or rest',target:'Easy technique if recovered',exercises:[]},{day:'Sunday',type:'Run',title:'Easy run',target:'35–40 min conversational',exercises:[]}].map(x=>({...x,id:uid()}));let state={version:1,week:monday(),plan:starter(),logs:[],draft:null};let storageOK=true;try{const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);validate(parsed);state=parsed}}catch(e){storageOK=false;$('#status').textContent='Could not load local data. Export before closing; check browser storage.'}let tab='plan';const app=$('#app');function status(s){$('#status').textContent=s}function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;return true}catch(e){storageOK=false;status('Storage failed. Export your data before closing.');return false}}function field(label,key,value,type='text',attrs=''){return `<label>${label}<input data-field="${key}" type="${type}" value="${esc(value)}" ${attrs}></label>`}function area(label,key,value){return `<label>${label}<textarea data-field="${key}">${esc(value)}</textarea></label>`}function options(arr,val){return arr.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}function select(label,key,arr,val){return `<label>${label}<select data-field="${key}">${options(arr,val)}</select></label>`}function go(t){tab=t;render();window.scrollTo(0,0)}function render(){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='today')todayView();if(tab==='plan')planView();if(tab==='log')logView();if(tab==='history')historyView();if(tab==='data')dataView()}
+const nutrients = {calories: 'Calories', protein: 'Protein', carbs: 'Carbs', fat: 'Fat'};
+const nutrientKeys = Object.keys(nutrients);
+const meals = ['Breakfast', 'Lunch', 'Afternoon snack', 'Dinner', 'Dessert'];
+let foodDate;
+const KEY='runlift.v1'; const $=s=>document.querySelector(s); const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2); const date=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const monday=()=>{let d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const types=['Run','Strength','BJJ','Mobility','Rest'];const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];const ex=(name,sets,reps)=>({name,sets,reps});const starter=()=>[{day:'Monday',type:'Strength',title:'Strength A',target:'Controlled effort; leave 2–3 reps in reserve.',exercises:[ex('Conventional deadlift',3,5),ex('Goblet squat',3,8),ex('Incline dumbbell press',3,8),ex('Dumbbell row',3,10),ex('Calf raise',3,12)]},{day:'Tuesday',type:'Run',title:'Easy run',target:'30–35 min conversational',exercises:[]},{day:'Wednesday',type:'Mobility',title:'Shoulder and hip mobility',target:'10 min gentle pain-free movement',exercises:[]},{day:'Thursday',type:'Run',title:'Easy run',target:'30–35 min conversational',exercises:[]},{day:'Friday',type:'Strength',title:'Strength B',target:'Controlled effort; avoid painful movements.',exercises:[ex('Leg press',3,8),ex('Romanian deadlift',3,8),ex('Neutral-grip dumbbell press',3,8),ex('Lat pulldown',3,10),ex('Lateral raise',2,12)]},{day:'Saturday',type:'BJJ',title:'Optional BJJ or rest',target:'Easy technique if recovered',exercises:[]},{day:'Sunday',type:'Run',title:'Easy run',target:'35–40 min conversational',exercises:[]}].map(x=>({...x,id:uid()}));let state={version:1,week:monday(),plan:starter(),logs:[],draft:null};let storageOK=true;try{const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);validate(parsed);state=parsed}}catch(e){storageOK=false;$('#status').textContent='Could not load local data. Export before closing; check browser storage.'}let tab='plan';const app=$('#app');function status(s){$('#status').textContent=s}function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;return true}catch(e){storageOK=false;status('Storage failed. Export your data before closing.');return false}}function field(label,key,value,type='text',attrs=''){return `<label>${label}<input data-field="${key}" type="${type}" value="${esc(value)}" ${attrs}></label>`}function area(label,key,value){return `<label>${label}<textarea data-field="${key}">${esc(value)}</textarea></label>`}function options(arr,val){return arr.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}function select(label,key,arr,val){return `<label>${label}<select data-field="${key}">${options(arr,val)}</select></label>`}function go(t){tab=t;render();window.scrollTo(0,0)}function render(){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='today')todayView();if(tab==='plan')planView();if(tab==='log')logView();if(tab==='history')historyView();if(tab==='data')dataView();if(tab==='nutrition')nutritionView()}
 function completedWorkout(log) {
   const metrics = [];
   if (String(log.duration).trim()) metrics.push(`${esc(log.duration)} min`);
@@ -81,8 +85,216 @@ function start(p){if(state.draft?.planId===p.id&&state.draft.week===state.week){
 function pace(d){let s=Number(d.duration)*60/Number(d.distance);if(!Number.isFinite(s)||s<=0)return '—';s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} /mi`}
 function logView(){let d=state.draft;if(!d){app.innerHTML=`<h2>Log a workout</h2><p class="muted">Start a planned session or log an extra workout.</p>${types.map(t=>`<button class="wide" style="margin:5px 0" data-action="newLog" data-type="${t}">+ ${t}</button>`).join('')}`;return}app.innerHTML=`<h2>${esc(d.title)}</h2><p class="muted">${esc(d.target)} · Draft autosaves</p><section>${field('Date','date',d.date,'date')}${field('Session title','title',d.title)}<div class="grid">${field('Duration (minutes)','duration',d.duration,'number','min="0" step="any"')}${field('Session RPE (1–10)','rpe',d.rpe,'number','min="1" max="10" step="any"')}</div>${d.type==='Run'?`<div class="grid">${field('Distance (miles)','distance',d.distance,'number','min="0" step="any"')}${field('Average HR (bpm)','hr',d.hr,'number','min="1" max="250"')}</div><p>Average pace: <strong id="pace">${pace(d)}</strong></p>`:''}</section>${d.type==='Strength'?`<div id="exercises">${d.exercises.map((e,i)=>`<section data-ex="${i}">${field('Exercise','name',e.name)}<small>Target: ${esc(e.target||'—')}</small><div class="set"><small>#</small><small>lb</small><small>Reps</small><small>RPE</small><small>Done</small></div>${e.sets.map((s,j)=>`<div class="set" data-set="${j}"><small>${j+1}</small><input aria-label="Set ${j+1} weight" data-field="weight" type="number" min="0" step="any" value="${esc(s.weight)}"><input aria-label="Set ${j+1} reps" data-field="reps" type="number" min="0" step="1" value="${esc(s.reps)}"><input aria-label="Set ${j+1} RPE" data-field="rpe" type="number" min="1" max="10" step="any" value="${esc(s.rpe)}"><input aria-label="Set ${j+1} completed" data-field="done" type="checkbox" ${s.done?'checked':''}></div>`).join('')}<div class="line"><button data-action="addSet" data-i="${i}">+ Set</button><button data-action="removeSet" data-i="${i}">− Last set</button><button class="danger" data-action="removeEx" data-i="${i}">Remove exercise</button></div></section>`).join('')}</div><button class="wide" data-action="addEx">+ Exercise</button>`:''}<section>${area(d.type==='BJJ'?'Rounds, technique, soreness':d.type==='Mobility'?'Movements, range, discomfort':'Notes / soreness / recovery','notes',d.notes)}<button class="primary wide" data-action="finish">Save completed workout</button><button class="danger wide" data-action="discard">Discard draft</button></section>`}
 function historyView(){let logs=[...state.logs].sort((a,b)=>b.date.localeCompare(a.date));let week=logs.filter(x=>x.date>=state.week&&x.date<endWeek(state.week));let miles=week.filter(x=>x.type==='Run').reduce((n,x)=>n+(Number(x.distance)||0),0);app.innerHTML=`<h2>Training history</h2><section><div class="grid"><div><div class="tag">Selected week</div><h2>${week.length} sessions</h2></div><div><div class="tag">Running</div><h2>${miles.toFixed(2)} mi</h2></div></div></section>${logs.length?logs.map(d=>`<section><div class="tag">${esc(d.date)} · ${esc(d.type)}</div><h3>${esc(d.title)}</h3><p>${esc(d.duration||'—')} min · RPE ${esc(d.rpe||'—')}${d.type==='Run'?` · ${esc(d.distance)} mi · ${pace(d)} · HR ${esc(d.hr||'—')}`:''}</p>${d.exercises.map(e=>`<p><strong>${esc(e.name)}</strong><br>${e.sets.map(s=>`${esc(s.weight||'—')} lb × ${esc(s.reps||'—')} · RPE ${esc(s.rpe||'—')} ${s.done?'✓':'(not done)'}`).join('<br>')}</p>`).join('')}<p>${esc(d.notes)}</p><button data-action="editLog" data-id="${esc(d.id)}">Edit</button> <button class="danger" data-action="deleteLog" data-id="${esc(d.id)}">Delete</button></section>`).join(''):'<p class="muted">No completed workouts yet.</p>'}`}
-function endWeek(s){let d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+7);return d.toISOString().slice(0,10)}function dataView(){app.innerHTML=`<h2>Data & coaching</h2><section><h3>Export your training</h3><p>Download a JSON backup and attach it to your coaching chat. Includes plans, completed workouts and draft.</p><button class="primary wide" data-action="export">Download JSON</button></section><section><h3>Restore or import</h3><p>Import replaces local data. Export a backup first.</p><input class="wide" id="importFile" type="file" accept=".json,application/json"><button class="wide" data-action="import">Import selected file</button></section><section><h3>Local storage</h3><p>${storageOK?'Storage is available.':'Storage may be unavailable.'} Data stays in this browser profile. No account, cloud sync or automatic coach access. Clearing browser data can erase workouts.</p></section>`}
-function validate(s){const str=x=>typeof x==='string';const num=x=>str(x)||typeof x==='number';const obj=x=>x&&typeof x==='object';const validDate=x=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x));const log=d=>obj(d)&&str(d.id)&&validDate(d.date)&&types.includes(d.type)&&str(d.title)&&['duration','distance','hr','rpe'].every(k=>num(d[k]))&&str(d.notes)&&Array.isArray(d.exercises)&&d.exercises.every(e=>obj(e)&&str(e.name)&&Array.isArray(e.sets)&&e.sets.every(t=>obj(t)&&['weight','reps','rpe'].every(k=>num(t[k]))&&typeof t.done==='boolean'));if(!obj(s)||s.version!==1||!validDate(s.week)||!Array.isArray(s.plan)||!s.plan.every(p=>obj(p)&&str(p.id)&&days.includes(p.day)&&types.includes(p.type)&&str(p.title)&&str(p.target)&&Array.isArray(p.exercises)&&p.exercises.every(e=>obj(e)&&str(e.name)&&num(e.sets)&&num(e.reps)))||!Array.isArray(s.logs)||!s.logs.every(log)||(s.draft!==null&&!log(s.draft)))throw Error('Invalid RunLift v1 backup');return true}
+function endWeek(s){let d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+7);return d.toISOString().slice(0,10)}function dataView(){app.innerHTML=`<h2>Data & coaching</h2><section><h3>Export training and nutrition</h3><p>Download a JSON backup and attach it to your coaching chat. Includes plans, workouts, food logs, saved foods, and macro targets.</p><button class="primary wide" data-action="export">Download JSON</button></section><section><h3>Restore or import</h3><p>Import replaces local data. Export a backup first.</p><input class="wide" id="importFile" type="file" accept=".json,application/json"><button class="wide" data-action="import">Import selected file</button></section><section><h3>Local storage</h3><p>${storageOK?'Storage is available.':'Storage may be unavailable.'} Data stays in this browser profile. No account, cloud sync or automatic coach access. Clearing browser data can erase workouts.</p></section>`}
+function validate(s){if(s?.nutrition!==undefined)validateNutrition(s.nutrition);const str=x=>typeof x==='string';const num=x=>str(x)||typeof x==='number';const obj=x=>x&&typeof x==='object';const validDate=x=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x));const log=d=>obj(d)&&str(d.id)&&validDate(d.date)&&types.includes(d.type)&&str(d.title)&&['duration','distance','hr','rpe'].every(k=>num(d[k]))&&str(d.notes)&&Array.isArray(d.exercises)&&d.exercises.every(e=>obj(e)&&str(e.name)&&Array.isArray(e.sets)&&e.sets.every(t=>obj(t)&&['weight','reps','rpe'].every(k=>num(t[k]))&&typeof t.done==='boolean'));if(!obj(s)||s.version!==1||!validDate(s.week)||!Array.isArray(s.plan)||!s.plan.every(p=>obj(p)&&str(p.id)&&days.includes(p.day)&&types.includes(p.type)&&str(p.title)&&str(p.target)&&Array.isArray(p.exercises)&&p.exercises.every(e=>obj(e)&&str(e.name)&&num(e.sets)&&num(e.reps)))||!Array.isArray(s.logs)||!s.logs.every(log)||(s.draft!==null&&!log(s.draft)))throw Error('Invalid RunLift v1 backup');return true}
 app.addEventListener('input',e=>{let el=e.target,k=el.dataset.field;if(!k||el.closest('#planEditor'))return;if(tab==='plan'&&k==='week'){if(el.value){state.week=el.value;save();$('#planSessions').innerHTML=sessionCards()}return}if(tab!=='log'||!state.draft)return;let d=state.draft,ex=el.closest('[data-ex]'),set=el.closest('[data-set]');let target=set?d.exercises[+ex.dataset.ex].sets[+set.dataset.set]:ex?d.exercises[+ex.dataset.ex]:d;target[k]=el.type==='checkbox'?el.checked:el.value;save();if($('#pace'))$('#pace').textContent=pace(d)});
-document.querySelector('.nav').addEventListener('click',e=>{if(e.target.dataset.tab)go(e.target.dataset.tab)});app.addEventListener('click',async e=>{let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,i=+b.dataset.i,d=state.draft;switch(a){case 'openPlan':go('plan');return;case 'addPlan':state.plan.push({id:uid(),day:'Monday',type:'Run',title:'New session',target:'',exercises:[]});save();editPlan(state.plan.length-1);return;case 'editPlan':editPlan(i);return;case 'cancelPlan':render();return;case 'savePlan':{let editor=$('#planEditor'),v=k=>editor.querySelector(`[data-field="${k}"]`).value;let exercises=v('exercises').split('\n').filter(x=>x.trim()).map(x=>{let [name,sets,reps]=x.split('|').map(t=>t.trim());return {name,sets:Number(sets),reps:reps||''}});if(exercises.some(x=>!x.name||!Number.isInteger(x.sets)||x.sets<1||x.sets>30||!x.reps)){status('Use name | sets (1–30) | reps for each exercise.');return}Object.assign(state.plan[+editor.dataset.i],{day:v('day'),type:v('type'),title:v('title')||'Session',target:v('target'),exercises});break}case 'deletePlan':if(confirm('Remove planned session?'))state.plan.splice(i,1);break;case 'start':start(state.plan[i]);return;case 'newLog':state.draft=newDraft(b.dataset.type);break;case 'addEx':d.exercises.push({name:'New exercise',target:'',sets:[blankSet()]});break;case 'removeEx':if(confirm('Remove exercise and its sets?'))d.exercises.splice(i,1);break;case 'addSet':d.exercises[i].sets.push(blankSet());break;case 'removeSet':if(d.exercises[i].sets.length&&confirm('Remove last set?'))d.exercises[i].sets.pop();break;case 'finish':{if([...app.querySelectorAll('input')].some(x=>!x.checkValidity())||!d.date){status('Check date and numeric ranges.');return}if(d.type==='Run'&&(!(Number(d.distance)>0)||!(Number(d.duration)>0))){status('Enter positive distance and duration.');return}if(d.type==='Strength'&&d.exercises.some(x=>x.sets.some(s=>s.done&&(s.weight===''||!(Number(s.reps)>0))))){status('Completed sets need weight (0 for bodyweight) and positive reps.');return}let idx=state.logs.findIndex(x=>x.id===d.id);if(idx>=0)state.logs[idx]=d;else state.logs.push(d);state.draft=null;tab='history';break}case 'discard':if(confirm('Discard draft?'))state.draft=null;break;case 'editLog':if(d&&!confirm('Replace unfinished draft?'))return;state.draft=JSON.parse(JSON.stringify(state.logs.find(x=>x.id===b.dataset.id)));tab='log';break;case 'deleteLog':if(confirm('Delete completed workout?'))state.logs=state.logs.filter(x=>x.id!==b.dataset.id);break;case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`runlift-${date()}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}case 'import':{let f=$('#importFile').files[0];if(!f){status('Choose a JSON file first.');return}try{let s=JSON.parse(await f.text());validate(s);if(!confirm('Replace all local RunLift data?'))return;state=s}catch(err){status('Import rejected: '+err.message);return}break}default:return}if(save())status('Saved on this device.');render()});render();if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+document.querySelector('.nav').addEventListener('click',e=>{if(e.target.dataset.tab)go(e.target.dataset.tab)});app.addEventListener('click',async e=>{let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,i=+b.dataset.i,d=state.draft;switch(a){case 'openPlan':go('plan');return;case 'addPlan':state.plan.push({id:uid(),day:'Monday',type:'Run',title:'New session',target:'',exercises:[]});save();editPlan(state.plan.length-1);return;case 'editPlan':editPlan(i);return;case 'cancelPlan':render();return;case 'savePlan':{let editor=$('#planEditor'),v=k=>editor.querySelector(`[data-field="${k}"]`).value;let exercises=v('exercises').split('\n').filter(x=>x.trim()).map(x=>{let [name,sets,reps]=x.split('|').map(t=>t.trim());return {name,sets:Number(sets),reps:reps||''}});if(exercises.some(x=>!x.name||!Number.isInteger(x.sets)||x.sets<1||x.sets>30||!x.reps)){status('Use name | sets (1–30) | reps for each exercise.');return}Object.assign(state.plan[+editor.dataset.i],{day:v('day'),type:v('type'),title:v('title')||'Session',target:v('target'),exercises});break}case 'deletePlan':if(confirm('Remove planned session?'))state.plan.splice(i,1);break;case 'start':start(state.plan[i]);return;case 'newLog':state.draft=newDraft(b.dataset.type);break;case 'addEx':d.exercises.push({name:'New exercise',target:'',sets:[blankSet()]});break;case 'removeEx':if(confirm('Remove exercise and its sets?'))d.exercises.splice(i,1);break;case 'addSet':d.exercises[i].sets.push(blankSet());break;case 'removeSet':if(d.exercises[i].sets.length&&confirm('Remove last set?'))d.exercises[i].sets.pop();break;case 'finish':{if([...app.querySelectorAll('input')].some(x=>!x.checkValidity())||!d.date){status('Check date and numeric ranges.');return}if(d.type==='Run'&&(!(Number(d.distance)>0)||!(Number(d.duration)>0))){status('Enter positive distance and duration.');return}if(d.type==='Strength'&&d.exercises.some(x=>x.sets.some(s=>s.done&&(s.weight===''||!(Number(s.reps)>0))))){status('Completed sets need weight (0 for bodyweight) and positive reps.');return}let idx=state.logs.findIndex(x=>x.id===d.id);if(idx>=0)state.logs[idx]=d;else state.logs.push(d);state.draft=null;tab='history';break}case 'discard':if(confirm('Discard draft?'))state.draft=null;break;case 'editLog':if(d&&!confirm('Replace unfinished draft?'))return;state.draft=JSON.parse(JSON.stringify(state.logs.find(x=>x.id===b.dataset.id)));tab='log';break;case 'deleteLog':if(confirm('Delete completed workout?'))state.logs=state.logs.filter(x=>x.id!==b.dataset.id);break;case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`runlift-${date()}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}case 'import':{let f=$('#importFile').files[0];if(!f){status('Choose a JSON file first.');return}try{let s=JSON.parse(await f.text());validate(s);if(!confirm('Replace all local RunLift data?'))return;state=s}catch(err){status('Import rejected: '+err.message);return}break}default:return}if(save())status('Saved on this device.');render()});
+function nutritionData() {
+  return state.nutrition ??= {targets: null, foods: [], entries: []};
+}
+function validateNutrition(n) {
+  const nonnegative = x => Number.isFinite(x) && x >= 0;
+  const macros = x => x && nutrientKeys.every(k => nonnegative(x[k]));
+  const food = x => macros(x) && typeof x.id === 'string' &&
+    typeof x.name === 'string' && x.name.trim() && Number.isFinite(x.grams) && x.grams > 0;
+  const entry = x => food(x) && meals.includes(x.meal) &&
+    typeof x.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.date) && Number.isFinite(Date.parse(x.date));
+  if (!n || (n.targets !== null && !macros(n.targets)) ||
+      !Array.isArray(n.foods) || !n.foods.every(food) ||
+      !Array.isArray(n.entries) || !n.entries.every(entry)) {
+    throw Error('Invalid nutrition data');
+  }
+}
+function sumNutrition(entries) {
+  return Object.fromEntries(nutrientKeys.map(k => [k, entries.reduce((total, entry) => total + entry[k], 0)]));
+}
+function macroFields(values = {}) {
+  return '<div class="grid">' + nutrientKeys.map(k => field(
+    nutrients[k] + (k === 'calories' ? ' (kcal)' : ' (g)'), k, values[k], 'number',
+    'required min="0" max="100000" step="any"'
+  )).join('') + '</div>';
+}
+function amount(value) {
+  return String(Math.round(value * 10) / 10);
+}
+function macroSummary(values) {
+  return nutrientKeys.map(k => amount(values[k]) + (k === 'calories' ? ' kcal' : ' g ' + nutrients[k].toLowerCase())).join(' · ');
+}
+function coach(n, totals, entries, selectedDate) {
+  if (!n.targets) return 'Set daily targets to get suggestions based on your food log.';
+  if (!entries.length) return 'Log a meal to see suggestions based on what you have left today.';
+  const weekday = days[(new Date(selectedDate + 'T12:00:00Z').getUTCDay() + 6) % 7];
+  const activeDay = selectedDate >= state.week && selectedDate < endWeek(state.week) &&
+    state.plan.some(p => p.day === weekday && ['Run', 'BJJ', 'Strength'].includes(p.type));
+  const proteinLeft = n.targets.protein - totals.protein;
+  const carbsLeft = n.targets.carbs - totals.carbs;
+  const focus = activeDay && carbsLeft > 0 ? 'carbs' : proteinLeft > 0 ? 'protein' : null;
+  if (!focus) return 'You have reached the macro targets this coach prioritizes for the day.';
+  const fits = n.foods.filter(food => food[focus] > 0 &&
+    nutrientKeys.every(k => food[k] === 0 || food[k] <= n.targets[k] - totals[k]));
+  fits.sort((a, b) => b[focus] - a[focus]);
+  if (fits.length) {
+    const food = fits[0];
+    return 'If you’re planning another meal or snack, ' + esc(food.name) + ' (' + amount(food.grams) +
+      ' g) fits your remaining targets and adds ' + amount(food[focus]) + ' g ' + focus + '.';
+  }
+  return focus === 'carbs'
+    ? 'You have training on the plan and room in your carb target. If you’re planning a snack around the session, consider a carb source you already tolerate well.'
+    : 'You have room in your protein target. If you’re planning another meal, consider a protein source you already enjoy.';
+}
+function nutritionView() {
+  const n = nutritionData();
+  const selectedDate = foodDate || date();
+  const entries = n.entries.filter(entry => entry.date === selectedDate);
+  const totals = sumNutrition(entries);
+  const remaining = n.targets && Object.fromEntries(nutrientKeys.map(k => [k, n.targets[k] - totals[k]]));
+  const todayMeals = meals.map(meal => {
+    const rows = entries.filter(entry => entry.meal === meal);
+    if (!rows.length) return '';
+    return '<h3>' + meal + '</h3>' + rows.map(entry =>
+      '<p class="line"><span><strong>' + esc(entry.name) + '</strong><br><small>' + amount(entry.grams) +
+      ' g · ' + macroSummary(entry) + '</small></span><button data-food-edit="' + esc(entry.id) +
+      '">Edit</button><button class="danger" data-food-remove="' + esc(entry.id) + '">Remove</button></p>'
+    ).join('');
+  }).join('');
+  const library = n.foods.map(food => '<option value="' + esc(food.id) + '">' + esc(food.name) + '</option>').join('');
+  app.innerHTML = '<h2>Nutrition</h2>' + field('Food log date', 'foodDate', selectedDate, 'date') +
+    '<section><h3>Daily totals</h3><p>' + macroSummary(totals) + '</p>' +
+    (remaining ? '<p class="muted">Remaining · ' + macroSummary(remaining) + '</p>' : '') +
+    '<details><summary>Daily macro targets</summary><form data-nutrition="targets">' +
+    macroFields(n.targets || {}) + '<button class="primary">Save targets</button></form></details></section>' +
+    '<section><h3>Diet coach</h3><p>' + coach(n, totals, entries, selectedDate) + '</p></section>' +
+    '<section><h3>Food log</h3>' + (todayMeals || '<p class="muted">No food logged for this date.</p>') +
+    '<div id="foodEditor"></div></section>' +
+    '<section><h3>Food library</h3>' +
+    (library ? '<form data-nutrition="library"><label>Saved food<select name="food">' + library +
+    '</select></label><div class="line"><button class="primary" value="log">Use in food log</button>' +
+    '<button value="edit">Edit saved food</button><button class="danger" value="remove">Remove saved food</button></div></form>' :
+    '<p class="muted">Save a food from the log, or add it here.</p>') +
+    '<button type="button" data-add-library>Add saved food</button></section>' +
+    '<section><details><summary>Save a logged meal as a recipe</summary><form data-nutrition="recipe">' +
+    select('Meal', 'meal', meals, meals[0]) + field('Recipe name', 'name', '', 'text', 'required maxlength="120"') +
+    '<button>Save recipe</button></form></details></section>' +
+    '<section><h3>Copy a meal</h3><form data-nutrition="copy">' +
+    field('Copy from date', 'source', '', 'date', 'required') +
+    select('Meal', 'meal', meals, meals[0]) + '<button>Copy to selected date</button></form></section>';
+  foodEditor();
+}
+function foodEditor(food = {}, mode = 'entry', existing = false, libraryId = '') {
+  const editor = $('#foodEditor');
+  const isEntry = mode === 'entry';
+  editor.innerHTML = '<h3>' + (isEntry ? (existing ? 'Edit logged food' : 'Log food') : 'Edit food library') +
+    '</h3><form data-nutrition="' + mode + '" data-id="' + (existing ? esc(food.id) : '') +
+    '">' + field('Food name', 'name', food.name, 'text', 'required maxlength="120"') +
+    (isEntry ? select('Meal', 'meal', meals, food.meal || meals[0]) : '') +
+    field('Grams these nutrition values cover', 'grams', food.grams, 'number', 'required min="0.01" max="100000" step="any"') +
+    macroFields(food) +
+    (isEntry ? field('Grams eaten', 'eaten', food.grams, 'number', 'required min="0.01" max="100000" step="any"') : '') +
+    (isEntry && !existing && !libraryId ? '<label><input type="checkbox" name="saveFood" style="display:inline;width:auto"> Save to food library</label>' : '') +
+    '<div class="line"><button class="primary">' + (isEntry ? 'Save log entry' : 'Save food') +
+    '</button>' + (existing || libraryId || !isEntry ? '<button type="button" data-cancel-food>Cancel</button>' : '') +
+    '</div></form>';
+}
+function commitNutrition() {
+  if (save()) status('Saved on this device.');
+  nutritionView();
+}
+function submitNutrition(event) {
+  const form = event.target;
+  const action = form.dataset.nutrition;
+  if (!action) return;
+  event.preventDefault();
+  const n = nutritionData();
+  const selectedDate = foodDate || date();
+  const value = key => form.querySelector('[data-field="' + key + '"]').value;
+  if (action === 'library') {
+    const food = n.foods.find(item => item.id === form.elements.food.value);
+    if (!food) return;
+    if (event.submitter?.value === 'remove') {
+      n.foods = n.foods.filter(item => item.id !== food.id);
+      commitNutrition();
+      return;
+    }
+    if (event.submitter?.value === 'edit') foodEditor(food, 'food', true);
+    else foodEditor(food, 'entry', false, food.id);
+    $('#foodEditor').scrollIntoView();
+    return;
+  }
+  if (action === 'recipe') {
+    const rows = n.entries.filter(entry => entry.date === selectedDate && entry.meal === value('meal'));
+    const name = value('name').trim();
+    if (!rows.length || !name) {
+      status('Choose a logged meal and enter a recipe name.');
+      return;
+    }
+    const grams = rows.reduce((total, entry) => total + entry.grams, 0);
+    n.foods.push({id: uid(), name, grams, ...sumNutrition(rows)});
+    commitNutrition();
+    return;
+  }
+  if (action === 'copy') {
+    const source = value('source');
+    if (source === selectedDate) {
+      status('Choose a different source date.');
+      return;
+    }
+    const rows = n.entries.filter(entry => entry.date === source && entry.meal === value('meal'));
+    if (!rows.length) {
+      status('No foods are logged for that meal and date.');
+      return;
+    }
+    n.entries.push(...rows.map(entry => ({...entry, id: uid(), date: selectedDate})));
+    commitNutrition();
+    return;
+  }
+  const macros = Object.fromEntries(nutrientKeys.map(k => [k, Number(value(k))]));
+  if (action === 'targets') {
+    n.targets = macros;
+    commitNutrition();
+    return;
+  }
+  const name = value('name').trim();
+  if (!name) {
+    status('Enter a food name.');
+    return;
+  }
+  const food = {id: form.dataset.id || uid(), name, grams: Number(value('grams')), ...macros};
+  if (action === 'food') {
+    n.foods = n.foods.filter(item => item.id !== food.id);
+    n.foods.push(food);
+  } else {
+    const grams = Number(value('eaten'));
+    const scaled = Object.fromEntries(nutrientKeys.map(k => [k, food[k] * grams / food.grams]));
+    const entry = {...food, ...scaled, grams, date: selectedDate, meal: value('meal')};
+    n.entries = n.entries.filter(item => item.id !== entry.id);
+    n.entries.push(entry);
+    if (form.elements.saveFood?.checked) n.foods.push({...food, id: uid()});
+  }
+  commitNutrition();
+}
+app.addEventListener('submit', submitNutrition);
+app.addEventListener('change', event => {
+  if (event.target.dataset.field === 'foodDate' && event.target.value) {
+    foodDate = event.target.value;
+    nutritionView();
+  }
+});
+app.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || tab !== 'nutrition') return;
+  const n = nutritionData();
+  if (button.hasAttribute('data-add-library')) foodEditor({}, 'food');
+  else if (button.hasAttribute('data-cancel-food')) foodEditor();
+  else if (button.dataset.foodEdit) {
+    const entry = n.entries.find(item => item.id === button.dataset.foodEdit);
+    if (entry) foodEditor(entry, 'entry', true);
+  } else if (button.dataset.foodRemove) {
+    n.entries = n.entries.filter(item => item.id !== button.dataset.foodRemove);
+    commitNutrition();
+    return;
+  } else return;
+  $('#foodEditor').scrollIntoView();
+});
+
+render();if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
