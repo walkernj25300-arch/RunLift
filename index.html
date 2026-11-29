@@ -3,29 +3,62 @@
 </style></head><body><main><header><div><div class="tag">Training companion</div><h1>RunLift</h1></div><small>LOCAL • V1</small></header><div id="status" role="status"></div><div id="app"></div></main><nav class="nav" aria-label="Main navigation"><button data-tab="today">Today</button><button data-tab="plan">Plan</button><button data-tab="log">Log</button><button data-tab="history">History</button><button data-tab="data">Data</button></nav><script>
 'use strict';
 const KEY='runlift.v1'; const $=s=>document.querySelector(s); const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2); const date=()=>{let d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const monday=()=>{let d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));const types=['Run','Strength','BJJ','Mobility','Rest'];const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];const ex=(name,sets,reps)=>({name,sets,reps});const starter=()=>[{day:'Monday',type:'Strength',title:'Strength A',target:'Controlled effort; leave 2–3 reps in reserve.',exercises:[ex('Conventional deadlift',3,5),ex('Goblet squat',3,8),ex('Incline dumbbell press',3,8),ex('Dumbbell row',3,10),ex('Calf raise',3,12)]},{day:'Tuesday',type:'Run',title:'Easy run',target:'30–35 min conversational',exercises:[]},{day:'Wednesday',type:'Mobility',title:'Shoulder and hip mobility',target:'10 min gentle pain-free movement',exercises:[]},{day:'Thursday',type:'Run',title:'Easy run',target:'30–35 min conversational',exercises:[]},{day:'Friday',type:'Strength',title:'Strength B',target:'Controlled effort; avoid painful movements.',exercises:[ex('Leg press',3,8),ex('Romanian deadlift',3,8),ex('Neutral-grip dumbbell press',3,8),ex('Lat pulldown',3,10),ex('Lateral raise',2,12)]},{day:'Saturday',type:'BJJ',title:'Optional BJJ or rest',target:'Easy technique if recovered',exercises:[]},{day:'Sunday',type:'Run',title:'Easy run',target:'35–40 min conversational',exercises:[]}].map(x=>({...x,id:uid()}));let state={version:1,week:monday(),plan:starter(),logs:[],draft:null};let storageOK=true;try{const raw=localStorage.getItem(KEY);if(raw){const parsed=JSON.parse(raw);validate(parsed);state=parsed}}catch(e){storageOK=false;$('#status').textContent='Could not load local data. Export before closing; check browser storage.'}let tab='plan';const app=$('#app');function status(s){$('#status').textContent=s}function save(){try{localStorage.setItem(KEY,JSON.stringify(state));storageOK=true;return true}catch(e){storageOK=false;status('Storage failed. Export your data before closing.');return false}}function field(label,key,value,type='text',attrs=''){return `<label>${label}<input data-field="${key}" type="${type}" value="${esc(value)}" ${attrs}></label>`}function area(label,key,value){return `<label>${label}<textarea data-field="${key}">${esc(value)}</textarea></label>`}function options(arr,val){return arr.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('')}function select(label,key,arr,val){return `<label>${label}<select data-field="${key}">${options(arr,val)}</select></label>`}function go(t){tab=t;render();window.scrollTo(0,0)}function render(){document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));if(tab==='today')todayView();if(tab==='plan')planView();if(tab==='log')logView();if(tab==='history')historyView();if(tab==='data')dataView()}
+function completedWorkout(log) {
+  const metrics = [];
+  if (String(log.duration).trim()) metrics.push(`${esc(log.duration)} min`);
+  if (log.type === 'Run') {
+    if (String(log.distance).trim()) metrics.push(`${esc(log.distance)} mi`);
+    const averagePace = pace(log);
+    if (averagePace !== '—') metrics.push(averagePace);
+    if (String(log.hr).trim()) metrics.push(`Avg HR ${esc(log.hr)} bpm`);
+  }
+  if (String(log.rpe).trim()) metrics.push(`RPE ${esc(log.rpe)}/10`);
+  const exercises = log.type === 'Strength' ? log.exercises.map(exercise => {
+    const sets = exercise.sets.map((set, index) => {
+      if (!set.done) return '';
+      const weight = String(set.weight).trim() ? `${esc(set.weight)} lb × ` : '';
+      const effort = String(set.rpe).trim() ? ` · RPE ${esc(set.rpe)}/10` : '';
+      return `<li>Set ${index + 1} · ${weight}${esc(set.reps)} reps${effort}</li>`;
+    }).join('');
+    return sets ? `<div><strong>${esc(exercise.name)}</strong><ul>${sets}</ul></div>` : '';
+  }).join('') : '';
+  const notes = log.notes.trim() ? `<p>${esc(log.notes)}</p>` : '';
+  return `<div>
+    <h4>Actual</h4>
+    ${metrics.length ? `<p>${metrics.join(' · ')}</p>` : ''}
+    ${exercises}
+    ${notes}
+    ${!metrics.length && !exercises && !notes ? '<p class="muted">No results recorded.</p>' : ''}
+  </div>`;
+}
 function sessionCards(todayOnly=false) {
   const today = date();
   const weekday = days[(new Date(today+'T12:00:00Z').getUTCDay()+6)%7];
   const currentWeek = today >= state.week && today < endWeek(state.week);
   const completions = new Map();
   for (const log of state.logs) {
-    if (log.planId && log.week === state.week && log.date > (completions.get(log.planId) || '')) {
-      completions.set(log.planId, log.date);
+    if (log.planId && log.week === state.week && log.date >= (completions.get(log.planId)?.date || '')) {
+      completions.set(log.planId, log);
     }
   }
   return state.plan.map((p,i) => {
     if (todayOnly && (!currentWeek || p.day !== weekday)) return '';
-    const completedDate = completions.get(p.id);
+    const completed = completions.get(p.id);
     const hasDraft = state.draft?.planId === p.id && state.draft.week === state.week;
     const actions = todayOnly ? '' : `<button data-action="editPlan" data-i="${i}">Edit</button><button class="danger" data-action="deletePlan" data-i="${i}">Remove</button>`;
     return `<section data-plan="${i}">
       <div class="tag">${esc(p.day)} · ${esc(p.type)}</div>
       <h3>${esc(p.title)}</h3>
-      ${completedDate ? `<small class="completion">✓ Completed · ${esc(completedDate)}</small>` : ''}
-      <p>${esc(p.target)}</p>
-      ${p.exercises.map(e=>`<small>${esc(e.name)} · ${esc(e.sets)} × ${esc(e.reps)}</small><br>`).join('')}
+      ${completed ? `<small class="completion">✓ Completed · ${esc(completed.date)}</small>` : ''}
+      <div>
+        <h4>Recommended</h4>
+        ${p.target.trim() ? `<p>${esc(p.target)}</p>` : ''}
+        ${p.exercises.length ? `<ul>${p.exercises.map(e => `<li>${esc(e.name)} · ${esc(e.sets)} × ${esc(e.reps)}</li>`).join('')}</ul>` : ''}
+        ${!p.target.trim() && !p.exercises.length ? '<p class="muted">No targets set.</p>' : ''}
+      </div>
+      ${completed ? completedWorkout(completed) : ''}
       <div class="line" style="margin-top:12px">
-        <button class="primary" data-action="start" data-i="${i}">${hasDraft ? 'Resume' : completedDate ? 'Log again' : 'Start'}</button>
+        <button class="primary" data-action="start" data-i="${i}">${hasDraft ? 'Resume' : completed ? 'Log again' : 'Start'}</button>
         ${actions}
       </div>
     </section>`;
