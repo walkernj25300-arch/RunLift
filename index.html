@@ -1,5 +1,13 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#14251f"><link rel="manifest" href="manifest.json"><title>RunLift</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101915;color:#edf4ef;font:16px system-ui,sans-serif}main{max-width:760px;margin:auto;padding:18px 16px 100px}header{display:flex;justify-content:space-between;align-items:center}h1{font-size:28px;margin:0}h2{font-size:21px}h3{font-size:17px;margin:0 0 10px}p{line-height:1.5}.muted,small{color:#a9bdb0}section,.panel{background:#1b2922;border:1px solid #35473c;border-radius:16px;padding:16px;margin:12px 0}button,input,select,textarea{font:inherit;border-radius:9px;border:1px solid #52685a;padding:11px;background:#111d17;color:#fff;min-width:0}button{cursor:pointer;font-weight:650}button.primary{background:#a5e8b7;color:#14251f;border:0}button.danger{color:#ffb5ac}label{display:block;font-size:13px;color:#b9cbbf;margin:9px 0}label input,label select,label textarea{display:block;width:100%;margin-top:5px}textarea{min-height:76px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.line>*{flex:1}.line button{flex:0 0 auto}.set{display:grid;grid-template-columns:24px 1fr 1fr 1fr 42px;gap:5px;align-items:center;margin:7px 0}.set input{width:100%;padding:9px 5px}.set button{padding:9px}.set input[type=checkbox]{width:22px;height:22px;accent-color:#a5e8b7}.nav{position:fixed;bottom:0;left:0;right:0;background:#14251f;border-top:1px solid #35473c;display:flex;justify-content:center;padding:8px 5px max(8px,env(safe-area-inset-bottom));gap:5px}.nav button{flex:1;padding-inline:5px;max-width:180px;border:0;background:transparent;color:#a9bdb0}.nav button{font-size:clamp(11px,3.4vw,16px)}.nav button.active{color:#a5e8b7;background:#283d30}.wide{width:100%}.tag{color:#a5e8b7;font-size:12px;text-transform:uppercase;letter-spacing:1px}.completion{display:block;margin:0 0 8px;color:#a5e8b7}.notice{color:#ffd58b}#status{min-height:22px;font-size:13px;color:#a5e8b7}button:focus-visible,input:focus-visible{outline:2px solid #a5e8b7}a{color:#a5e8b7}
+.set-kind{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px}
+.set-kind select{padding:6px}
+.exercise-order button{padding:8px 12px}
+.drag-handle{touch-action:none;user-select:none;cursor:grab}
+[data-ex].drop-target{outline:2px solid #a5e8b7}
+[data-workout-error]{white-space:pre-line;color:#ffb5ac}
+#app [aria-invalid="true"],#exercises input:required:invalid{border-color:#ffb5ac}
+.workout-notes{white-space:pre-wrap}
 </style></head><body><main><header><div><div class="tag">Training companion</div><h1>RunLift</h1></div><small>LOCAL • V1</small></header><div id="status" role="status"></div><div id="app"></div></main><nav class="nav" aria-label="Main navigation"><button data-tab="today">Today</button><button data-tab="plan">Plan</button><button data-tab="log">Log</button><button data-tab="history">History</button><button data-tab="nutrition">Nutrition</button><button data-tab="data">Data</button></nav><script>
 'use strict';
 const nutrients = {calories: 'Calories', protein: 'Protein', carbs: 'Carbs', fat: 'Fat'};
@@ -22,11 +30,11 @@ function completedWorkout(log) {
       if (!set.done) return '';
       const weight = String(set.weight).trim() ? `${esc(set.weight)} lb × ` : '';
       const effort = String(set.rpe).trim() ? ` · RPE ${esc(set.rpe)}/10` : '';
-      return `<li>Set ${index + 1} · ${weight}${esc(set.reps)} reps${effort}</li>`;
+      return `<li>Set ${index + 1} · ${setKind(set)} · ${weight}${esc(set.reps)} reps${effort}</li>`;
     }).join('');
     return sets ? `<div><strong>${esc(exercise.name)}</strong><ul>${sets}</ul></div>` : '';
   }).join('') : '';
-  const notes = log.notes.trim() ? `<p>${esc(log.notes)}</p>` : '';
+  const notes = log.notes.trim() ? `<p class="workout-notes">${esc(log.notes)}</p>` : '';
   return `<div>
     <h4>Actual</h4>
     ${metrics.length ? `<p>${metrics.join(' · ')}</p>` : ''}
@@ -80,15 +88,125 @@ function todayView() {
   app.innerHTML = `<h2>Today</h2><p class="muted">${esc(dateLabel)}</p>${cards || `<section><p>${emptyMessage}</p><button data-action="openPlan">View weekly plan</button></section>`}`;
 }
 function editPlan(i){let p=state.plan[i];app.innerHTML=`<h2>Edit session</h2><section id="planEditor" data-i="${i}">${select('Day','day',days,p.day)}${select('Type','type',types,p.type)}${field('Title','title',p.title)}${area('Target / instructions','target',p.target)}<label>Exercises (one per line: name | sets | reps)<textarea data-field="exercises">${esc(p.exercises.map(e=>`${e.name} | ${e.sets} | ${e.reps}`).join('\n'))}</textarea></label><button class="primary wide" data-action="savePlan">Save session</button><button class="wide" data-action="cancelPlan">Cancel</button></section>`}
-function blankSet(){return {weight:'',reps:'',rpe:'',done:false}}function newDraft(type='Run',p=null){return {id:uid(),date:date(),type,title:p?.title||type,planId:p?.id||null,week:state.week,target:p?.target||'',duration:'',distance:'',hr:'',rpe:'',notes:'',exercises:(p?.exercises||[]).map(e=>({name:e.name,target:`${e.sets} × ${e.reps}`,sets:Array.from({length:Math.min(30,Math.max(1,Number(e.sets)||1))},()=>({...blankSet(),reps:String(e.reps)}))}))}}
+function blankSet(kind='Working set') {
+  return {weight:'',reps:'',rpe:'',done:false,kind};
+}
+function setKind(set) {
+  return set.kind === 'Warm-up' ? 'Warm-up' : 'Working set';
+}
+function strengthExercise(exercise, index, count) {
+  return `<section data-ex="${index}">
+    <div class="line exercise-order">
+      <button class="drag-handle" type="button" data-drag-ex aria-label="Drag ${esc(exercise.name)} to reorder" tabindex="-1">↕ Drag</button>
+      <button data-action="moveEx" data-i="${index}" data-offset="-1" aria-label="Move ${esc(exercise.name)} up" ${index === 0 ? 'disabled' : ''}>↑</button>
+      <button data-action="moveEx" data-i="${index}" data-offset="1" aria-label="Move ${esc(exercise.name)} down" ${index === count - 1 ? 'disabled' : ''}>↓</button>
+    </div>
+    ${field('Exercise','name',exercise.name)}
+    <small>Target: ${esc(exercise.target || '—')}</small>
+    <div class="set" aria-hidden="true"><small></small><small>lb</small><small>Reps</small><small>RPE</small><small>Done</small></div>
+    ${exercise.sets.map((set, j) => `<div data-set="${j}">
+      <label class="set-kind">Set ${j + 1} type
+        <select data-field="kind">${options(['Working set','Warm-up'],setKind(set))}</select>
+      </label>
+      <div class="set">
+        <small></small>
+        <input aria-label="Set ${j + 1} weight in pounds" placeholder="lb${set.done ? '*' : ''}" data-field="weight" type="number" min="0" step="any" ${set.done ? 'required' : ''} value="${esc(set.weight)}">
+        <input aria-label="Set ${j + 1} reps" placeholder="Reps${set.done ? '*' : ''}" data-field="reps" type="number" min="${set.done ? 1 : 0}" step="1" ${set.done ? 'required' : ''} value="${esc(set.reps)}">
+        <input aria-label="Set ${j + 1} RPE" placeholder="RPE" data-field="rpe" type="number" min="1" max="10" step="any" value="${esc(set.rpe)}">
+        <input aria-label="Set ${j + 1} completed" data-field="done" type="checkbox" ${set.done ? 'checked' : ''}>
+      </div>
+    </div>`).join('')}
+    <div class="line">
+      <button data-action="addSet" data-i="${index}">+ Working set</button>
+      <button data-action="addWarmup" data-i="${index}">+ Warm-up</button>
+      <button data-action="removeSet" data-i="${index}">− Last set</button>
+      <button class="danger" data-action="removeEx" data-i="${index}">Remove exercise</button>
+    </div>
+  </section>`;
+}
+function moveExercise(from, to) {
+  const exercises = state.draft.exercises;
+  if (from === to || to < 0 || to >= exercises.length) return false;
+  exercises.splice(to, 0, exercises.splice(from, 1)[0]);
+  return true;
+}
+function validateWorkout() {
+  const errors = [];
+  let firstInput;
+  for (const input of app.querySelectorAll('input')) {
+    input.removeAttribute('aria-invalid');
+    const needsPositive = state.draft.type === 'Run' && ['duration','distance'].includes(input.dataset.field);
+    input.setCustomValidity(needsPositive && input.value && Number(input.value) === 0 ? 'Enter a value greater than 0.' : '');
+    if (input.validity.valid) continue;
+    input.setAttribute('aria-invalid','true');
+    firstInput ??= input;
+    const exercise = input.closest('[data-ex]');
+    const set = input.closest('[data-set]');
+    const fieldName = input.labels?.[0]?.textContent || input.dataset.field;
+    const name = set
+      ? `${state.draft.exercises[Number(exercise.dataset.ex)].name || 'Exercise'} · set ${Number(set.dataset.set) + 1} · ${input.dataset.field}`
+      : fieldName.replace(/\s*\*\s*$/, '');
+    errors.push(`${name}: ${input.validationMessage}`);
+  }
+  $('[data-workout-error]').textContent = errors.join('\n');
+  if (firstInput) {
+    firstInput.scrollIntoView({block:'center'});
+    firstInput.focus({preventScroll:true});
+  }
+  return !errors.length;
+}
+function newDraft(type='Run',p=null){return {id:uid(),date:date(),type,title:p?.title||type,planId:p?.id||null,week:state.week,target:p?.target||'',duration:'',distance:'',hr:'',rpe:'',notes:'',exercises:(p?.exercises||[]).map(e=>({name:e.name,target:`${e.sets} × ${e.reps}`,sets:Array.from({length:Math.min(30,Math.max(1,Number(e.sets)||1))},()=>({...blankSet(),reps:String(e.reps)}))}))}}
 function start(p){if(state.draft?.planId===p.id&&state.draft.week===state.week){go('log');return}if(state.draft&&!confirm('Replace your unfinished workout?'))return;state.draft=newDraft(p.type,p);save();go('log')}
 function pace(d){let s=Number(d.duration)*60/Number(d.distance);if(!Number.isFinite(s)||s<=0)return '—';s=Math.round(s);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')} /mi`}
-function logView(){let d=state.draft;if(!d){app.innerHTML=`<h2>Log a workout</h2><p class="muted">Start a planned session or log an extra workout.</p>${types.map(t=>`<button class="wide" style="margin:5px 0" data-action="newLog" data-type="${t}">+ ${t}</button>`).join('')}`;return}app.innerHTML=`<h2>${esc(d.title)}</h2><p class="muted">${esc(d.target)} · Draft autosaves</p><section>${field('Date','date',d.date,'date')}${field('Session title','title',d.title)}<div class="grid">${field('Duration (minutes)','duration',d.duration,'number','min="0" step="any"')}${field('Session RPE (1–10)','rpe',d.rpe,'number','min="1" max="10" step="any"')}</div>${d.type==='Run'?`<div class="grid">${field('Distance (miles)','distance',d.distance,'number','min="0" step="any"')}${field('Average HR (bpm)','hr',d.hr,'number','min="1" max="250"')}</div><p>Average pace: <strong id="pace">${pace(d)}</strong></p>`:''}</section>${d.type==='Strength'?`<div id="exercises">${d.exercises.map((e,i)=>`<section data-ex="${i}">${field('Exercise','name',e.name)}<small>Target: ${esc(e.target||'—')}</small><div class="set"><small>#</small><small>lb</small><small>Reps</small><small>RPE</small><small>Done</small></div>${e.sets.map((s,j)=>`<div class="set" data-set="${j}"><small>${j+1}</small><input aria-label="Set ${j+1} weight" data-field="weight" type="number" min="0" step="any" value="${esc(s.weight)}"><input aria-label="Set ${j+1} reps" data-field="reps" type="number" min="0" step="1" value="${esc(s.reps)}"><input aria-label="Set ${j+1} RPE" data-field="rpe" type="number" min="1" max="10" step="any" value="${esc(s.rpe)}"><input aria-label="Set ${j+1} completed" data-field="done" type="checkbox" ${s.done?'checked':''}></div>`).join('')}<div class="line"><button data-action="addSet" data-i="${i}">+ Set</button><button data-action="removeSet" data-i="${i}">− Last set</button><button class="danger" data-action="removeEx" data-i="${i}">Remove exercise</button></div></section>`).join('')}</div><button class="wide" data-action="addEx">+ Exercise</button>`:''}<section>${area(d.type==='BJJ'?'Rounds, technique, soreness':d.type==='Mobility'?'Movements, range, discomfort':'Notes / soreness / recovery','notes',d.notes)}<button class="primary wide" data-action="finish">Save completed workout</button><button class="danger wide" data-action="discard">Discard draft</button></section>`}
-function historyView(){let logs=[...state.logs].sort((a,b)=>b.date.localeCompare(a.date));let week=logs.filter(x=>x.date>=state.week&&x.date<endWeek(state.week));let miles=week.filter(x=>x.type==='Run').reduce((n,x)=>n+(Number(x.distance)||0),0);app.innerHTML=`<h2>Training history</h2><section><div class="grid"><div><div class="tag">Selected week</div><h2>${week.length} sessions</h2></div><div><div class="tag">Running</div><h2>${miles.toFixed(2)} mi</h2></div></div></section>${logs.length?logs.map(d=>`<section><div class="tag">${esc(d.date)} · ${esc(d.type)}</div><h3>${esc(d.title)}</h3><p>${esc(d.duration||'—')} min · RPE ${esc(d.rpe||'—')}${d.type==='Run'?` · ${esc(d.distance)} mi · ${pace(d)} · HR ${esc(d.hr||'—')}`:''}</p>${d.exercises.map(e=>`<p><strong>${esc(e.name)}</strong><br>${e.sets.map(s=>`${esc(s.weight||'—')} lb × ${esc(s.reps||'—')} · RPE ${esc(s.rpe||'—')} ${s.done?'✓':'(not done)'}`).join('<br>')}</p>`).join('')}<p>${esc(d.notes)}</p><button data-action="editLog" data-id="${esc(d.id)}">Edit</button> <button class="danger" data-action="deleteLog" data-id="${esc(d.id)}">Delete</button></section>`).join(''):'<p class="muted">No completed workouts yet.</p>'}`}
+function logView(){let d=state.draft;if(!d){app.innerHTML=`<h2>Log a workout</h2><p class="muted">Start a planned session or log an extra workout.</p>${types.map(t=>`<button class="wide" style="margin:5px 0" data-action="newLog" data-type="${t}">+ ${t}</button>`).join('')}`;return}app.innerHTML=`<h2>${esc(d.title)}</h2><p class="muted">${esc(d.target)} · Draft autosaves</p><section>${field('Date *','date',d.date,'date','required')}${field('Session title','title',d.title)}<div class="grid">${field('Duration (minutes)' + (d.type === 'Run' ? ' *' : ''),'duration',d.duration,'number',d.type === 'Run' ? 'required min="0" step="any"' : 'min="0" step="any"')}${field('Session RPE (1–10)','rpe',d.rpe,'number','min="1" max="10" step="any"')}</div>${d.type==='Run'?`<div class="grid">${field('Distance (miles) *','distance',d.distance,'number','required min="0" step="any"')}${field('Average HR (bpm)','hr',d.hr,'number','min="1" max="250"')}</div><p>Average pace: <strong id="pace">${pace(d)}</strong></p>`:''}</section>${d.type==='Strength'?`<p class="muted">Checked sets require weight and reps. Enter 0 lb for bodyweight.</p><div id="exercises">${d.exercises.map((exercise, index) => strengthExercise(exercise, index, d.exercises.length)).join('')}</div><button class="wide" data-action="addEx">+ Exercise</button>`:''}<section><h3>Workout notes</h3>${area('Notes (optional)','notes',d.notes)}<p data-workout-error role="alert"></p><button class="primary wide" data-action="finish">Save completed workout</button><button class="danger wide" data-action="discard">Discard draft</button></section>`}
+function historyView(){let logs=[...state.logs].sort((a,b)=>b.date.localeCompare(a.date));let week=logs.filter(x=>x.date>=state.week&&x.date<endWeek(state.week));let miles=week.filter(x=>x.type==='Run').reduce((n,x)=>n+(Number(x.distance)||0),0);app.innerHTML=`<h2>Training history</h2><section><div class="grid"><div><div class="tag">Selected week</div><h2>${week.length} sessions</h2></div><div><div class="tag">Running</div><h2>${miles.toFixed(2)} mi</h2></div></div></section>${logs.length?logs.map(d=>`<section><div class="tag">${esc(d.date)} · ${esc(d.type)}</div><h3>${esc(d.title)}</h3><p>${esc(d.duration||'—')} min · RPE ${esc(d.rpe||'—')}${d.type==='Run'?` · ${esc(d.distance)} mi · ${pace(d)} · HR ${esc(d.hr||'—')}`:''}</p>${d.exercises.map(e=>`<p><strong>${esc(e.name)}</strong><br>${e.sets.map(s=>`${setKind(s)} · ${esc(s.weight === '' ? '—' : s.weight)} lb × ${esc(s.reps||'—')} · RPE ${esc(s.rpe||'—')} ${s.done?'✓':'(not done)'}`).join('<br>')}</p>`).join('')}${d.notes.trim() ? `<p class="workout-notes"><strong>Workout notes</strong><br>${esc(d.notes)}</p>` : ''}<button data-action="editLog" data-id="${esc(d.id)}">Edit</button> <button class="danger" data-action="deleteLog" data-id="${esc(d.id)}">Delete</button></section>`).join(''):'<p class="muted">No completed workouts yet.</p>'}`}
 function endWeek(s){let d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+7);return d.toISOString().slice(0,10)}function dataView(){app.innerHTML=`<h2>Data & coaching</h2><section><h3>Export training and nutrition</h3><p>Download a JSON backup and attach it to your coaching chat. Includes plans, workouts, food logs, saved foods, and macro targets.</p><button class="primary wide" data-action="export">Download JSON</button></section><section><h3>Restore or import</h3><p>Import replaces local data. Export a backup first.</p><input class="wide" id="importFile" type="file" accept=".json,application/json"><button class="wide" data-action="import">Import selected file</button></section><section><h3>Local storage</h3><p>${storageOK?'Storage is available.':'Storage may be unavailable.'} Data stays in this browser profile. No account, cloud sync or automatic coach access. Clearing browser data can erase workouts.</p></section>`}
-function validate(s){if(s?.nutrition!==undefined)validateNutrition(s.nutrition);const str=x=>typeof x==='string';const num=x=>str(x)||typeof x==='number';const obj=x=>x&&typeof x==='object';const validDate=x=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x));const log=d=>obj(d)&&str(d.id)&&validDate(d.date)&&types.includes(d.type)&&str(d.title)&&['duration','distance','hr','rpe'].every(k=>num(d[k]))&&str(d.notes)&&Array.isArray(d.exercises)&&d.exercises.every(e=>obj(e)&&str(e.name)&&Array.isArray(e.sets)&&e.sets.every(t=>obj(t)&&['weight','reps','rpe'].every(k=>num(t[k]))&&typeof t.done==='boolean'));if(!obj(s)||s.version!==1||!validDate(s.week)||!Array.isArray(s.plan)||!s.plan.every(p=>obj(p)&&str(p.id)&&days.includes(p.day)&&types.includes(p.type)&&str(p.title)&&str(p.target)&&Array.isArray(p.exercises)&&p.exercises.every(e=>obj(e)&&str(e.name)&&num(e.sets)&&num(e.reps)))||!Array.isArray(s.logs)||!s.logs.every(log)||(s.draft!==null&&!log(s.draft)))throw Error('Invalid RunLift v1 backup');return true}
-app.addEventListener('input',e=>{let el=e.target,k=el.dataset.field;if(!k||el.closest('#planEditor'))return;if(tab==='plan'&&k==='week'){if(el.value){state.week=el.value;save();$('#planSessions').innerHTML=sessionCards()}return}if(tab!=='log'||!state.draft)return;let d=state.draft,ex=el.closest('[data-ex]'),set=el.closest('[data-set]');let target=set?d.exercises[+ex.dataset.ex].sets[+set.dataset.set]:ex?d.exercises[+ex.dataset.ex]:d;target[k]=el.type==='checkbox'?el.checked:el.value;save();if($('#pace'))$('#pace').textContent=pace(d)});
-document.querySelector('.nav').addEventListener('click',e=>{if(e.target.dataset.tab)go(e.target.dataset.tab)});app.addEventListener('click',async e=>{let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,i=+b.dataset.i,d=state.draft;switch(a){case 'openPlan':go('plan');return;case 'addPlan':state.plan.push({id:uid(),day:'Monday',type:'Run',title:'New session',target:'',exercises:[]});save();editPlan(state.plan.length-1);return;case 'editPlan':editPlan(i);return;case 'cancelPlan':render();return;case 'savePlan':{let editor=$('#planEditor'),v=k=>editor.querySelector(`[data-field="${k}"]`).value;let exercises=v('exercises').split('\n').filter(x=>x.trim()).map(x=>{let [name,sets,reps]=x.split('|').map(t=>t.trim());return {name,sets:Number(sets),reps:reps||''}});if(exercises.some(x=>!x.name||!Number.isInteger(x.sets)||x.sets<1||x.sets>30||!x.reps)){status('Use name | sets (1–30) | reps for each exercise.');return}Object.assign(state.plan[+editor.dataset.i],{day:v('day'),type:v('type'),title:v('title')||'Session',target:v('target'),exercises});break}case 'deletePlan':if(confirm('Remove planned session?'))state.plan.splice(i,1);break;case 'start':start(state.plan[i]);return;case 'newLog':state.draft=newDraft(b.dataset.type);break;case 'addEx':d.exercises.push({name:'New exercise',target:'',sets:[blankSet()]});break;case 'removeEx':if(confirm('Remove exercise and its sets?'))d.exercises.splice(i,1);break;case 'addSet':d.exercises[i].sets.push(blankSet());break;case 'removeSet':if(d.exercises[i].sets.length&&confirm('Remove last set?'))d.exercises[i].sets.pop();break;case 'finish':{if([...app.querySelectorAll('input')].some(x=>!x.checkValidity())||!d.date){status('Check date and numeric ranges.');return}if(d.type==='Run'&&(!(Number(d.distance)>0)||!(Number(d.duration)>0))){status('Enter positive distance and duration.');return}if(d.type==='Strength'&&d.exercises.some(x=>x.sets.some(s=>s.done&&(s.weight===''||!(Number(s.reps)>0))))){status('Completed sets need weight (0 for bodyweight) and positive reps.');return}let idx=state.logs.findIndex(x=>x.id===d.id);if(idx>=0)state.logs[idx]=d;else state.logs.push(d);state.draft=null;tab='history';break}case 'discard':if(confirm('Discard draft?'))state.draft=null;break;case 'editLog':if(d&&!confirm('Replace unfinished draft?'))return;state.draft=JSON.parse(JSON.stringify(state.logs.find(x=>x.id===b.dataset.id)));tab='log';break;case 'deleteLog':if(confirm('Delete completed workout?'))state.logs=state.logs.filter(x=>x.id!==b.dataset.id);break;case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`runlift-${date()}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}case 'import':{let f=$('#importFile').files[0];if(!f){status('Choose a JSON file first.');return}try{let s=JSON.parse(await f.text());validate(s);if(!confirm('Replace all local RunLift data?'))return;state=s}catch(err){status('Import rejected: '+err.message);return}break}default:return}if(save())status('Saved on this device.');render()});
+function validate(s){if(s?.nutrition!==undefined)validateNutrition(s.nutrition);const str=x=>typeof x==='string';const num=x=>str(x)||typeof x==='number';const obj=x=>x&&typeof x==='object';const validDate=x=>str(x)&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x));const log=d=>obj(d)&&str(d.id)&&validDate(d.date)&&types.includes(d.type)&&str(d.title)&&['duration','distance','hr','rpe'].every(k=>num(d[k]))&&str(d.notes)&&Array.isArray(d.exercises)&&d.exercises.every(e=>obj(e)&&str(e.name)&&Array.isArray(e.sets)&&e.sets.every(t=>obj(t)&&['weight','reps','rpe'].every(k=>num(t[k]))&&typeof t.done==='boolean'&&(t.kind===undefined||['Working set','Warm-up'].includes(t.kind))));if(!obj(s)||s.version!==1||!validDate(s.week)||!Array.isArray(s.plan)||!s.plan.every(p=>obj(p)&&str(p.id)&&days.includes(p.day)&&types.includes(p.type)&&str(p.title)&&str(p.target)&&Array.isArray(p.exercises)&&p.exercises.every(e=>obj(e)&&str(e.name)&&num(e.sets)&&num(e.reps)))||!Array.isArray(s.logs)||!s.logs.every(log)||(s.draft!==null&&!log(s.draft)))throw Error('Invalid RunLift v1 backup');return true}
+app.addEventListener('input',e=>{let el=e.target,k=el.dataset.field;if(!k||el.closest('#planEditor'))return;if(tab==='plan'&&k==='week'){if(el.value){state.week=el.value;save();$('#planSessions').innerHTML=sessionCards()}return}if(tab!=='log'||!state.draft)return;let d=state.draft,ex=el.closest('[data-ex]'),set=el.closest('[data-set]');let target=set?d.exercises[+ex.dataset.ex].sets[+set.dataset.set]:ex?d.exercises[+ex.dataset.ex]:d;target[k]=el.type==='checkbox'?el.checked:el.value;if(k==='done')updateSetRequirements(set,el.checked);el.removeAttribute('aria-invalid');save();if($('#pace'))$('#pace').textContent=pace(d)});
+document.querySelector('.nav').addEventListener('click',e=>{if(e.target.dataset.tab)go(e.target.dataset.tab)});app.addEventListener('click',async e=>{let b=e.target.closest('[data-action]');if(!b)return;let a=b.dataset.action,i=+b.dataset.i,d=state.draft;switch(a){case 'openPlan':go('plan');return;case 'addPlan':state.plan.push({id:uid(),day:'Monday',type:'Run',title:'New session',target:'',exercises:[]});save();editPlan(state.plan.length-1);return;case 'editPlan':editPlan(i);return;case 'cancelPlan':render();return;case 'savePlan':{let editor=$('#planEditor'),v=k=>editor.querySelector(`[data-field="${k}"]`).value;let exercises=v('exercises').split('\n').filter(x=>x.trim()).map(x=>{let [name,sets,reps]=x.split('|').map(t=>t.trim());return {name,sets:Number(sets),reps:reps||''}});if(exercises.some(x=>!x.name||!Number.isInteger(x.sets)||x.sets<1||x.sets>30||!x.reps)){status('Use name | sets (1–30) | reps for each exercise.');return}Object.assign(state.plan[+editor.dataset.i],{day:v('day'),type:v('type'),title:v('title')||'Session',target:v('target'),exercises});break}case 'deletePlan':if(confirm('Remove planned session?'))state.plan.splice(i,1);break;case 'start':start(state.plan[i]);return;case 'newLog':state.draft=newDraft(b.dataset.type);break;case 'addEx':d.exercises.push({name:'New exercise',target:'',sets:[blankSet()]});break;case 'removeEx':if(confirm('Remove exercise and its sets?'))d.exercises.splice(i,1);break;case 'addSet':d.exercises[i].sets.push(blankSet());break;case 'addWarmup':{const sets=d.exercises[i].sets;const firstWorking=sets.findIndex(s=>setKind(s)==='Working set');sets.splice(firstWorking < 0 ? sets.length : firstWorking,0,blankSet('Warm-up'));break}case 'moveEx':{const destination=i+Number(b.dataset.offset);if(moveExercise(i,destination)){save();logView();const card=app.querySelector(`[data-ex="${destination}"]`);const next=card.querySelector(`[data-offset="${b.dataset.offset}"]:enabled`)||card.querySelector('[data-offset]:enabled');next?.focus();}return}case 'removeSet':if(d.exercises[i].sets.length&&confirm('Remove last set?'))d.exercises[i].sets.pop();break;case 'finish':{if(!validateWorkout())return;let idx=state.logs.findIndex(x=>x.id===d.id);if(idx>=0)state.logs[idx]=d;else state.logs.push(d);state.draft=null;tab='history';break}case 'discard':if(confirm('Discard draft?'))state.draft=null;break;case 'editLog':if(d&&!confirm('Replace unfinished draft?'))return;state.draft=JSON.parse(JSON.stringify(state.logs.find(x=>x.id===b.dataset.id)));tab='log';break;case 'deleteLog':if(confirm('Delete completed workout?'))state.logs=state.logs.filter(x=>x.id!==b.dataset.id);break;case 'export':{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`runlift-${date()}.json`;link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return}case 'import':{let f=$('#importFile').files[0];if(!f){status('Choose a JSON file first.');return}try{let s=JSON.parse(await f.text());validate(s);if(!confirm('Replace all local RunLift data?'))return;state=s}catch(err){status('Import rejected: '+err.message);return}break}default:return}if(save())status('Saved on this device.');render()});
+function updateSetRequirements(row, done) {
+  for (const [key,label] of [['weight','lb'],['reps','Reps']]) {
+    const input = row.querySelector(`[data-field="${key}"]`);
+    input.required = done;
+    input.placeholder = label + (done ? '*' : '');
+    if (key === 'reps') input.min = done ? 1 : 0;
+    if (!done && input.validity.valid) input.removeAttribute('aria-invalid');
+  }
+}
+let exerciseDrag;
+app.addEventListener('pointerdown', event => {
+  const handle = event.target.closest('[data-drag-ex]');
+  if (!handle || event.button !== 0 || exerciseDrag) return;
+  const card = handle.closest('[data-ex]');
+  exerciseDrag = {id:event.pointerId, from:Number(card.dataset.ex), y:event.clientY};
+  handle.setPointerCapture(event.pointerId);
+});
+app.addEventListener('pointermove', event => {
+  if (exerciseDrag?.id !== event.pointerId) return;
+  const {clientY, clientX} = event;
+  if (Math.abs(clientY - exerciseDrag.y) < 6) return;
+  const card = document.elementFromPoint(clientX, clientY)?.closest('[data-ex]');
+  if (exerciseDrag.target !== card) {
+    exerciseDrag.target?.classList.remove('drop-target');
+    card?.classList.add('drop-target');
+    exerciseDrag.target = card;
+  }
+  if (clientY < 70) window.scrollBy(0,-18);
+  if (clientY > window.innerHeight - 90) window.scrollBy(0,18);
+});
+function endExerciseDrag(event) {
+  if (exerciseDrag?.id !== event.pointerId) return;
+  const {from,y,target} = exerciseDrag;
+  target?.classList.remove('drop-target');
+  exerciseDrag = undefined;
+  if (event.type !== 'pointerup' || Math.abs(event.clientY - y) < 6) return;
+  const card = document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-ex]');
+  if (card && moveExercise(from,Number(card.dataset.ex))) {
+    save();
+    logView();
+  }
+}
+for (const type of ['pointerup','pointercancel','lostpointercapture']) app.addEventListener(type,endExerciseDrag);
 function nutritionData() {
   return state.nutrition ??= {targets: null, foods: [], entries: []};
 }
